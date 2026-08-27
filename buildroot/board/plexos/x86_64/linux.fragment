@@ -246,11 +246,24 @@ CONFIG_SCSI_VIRTIO=y
 CONFIG_VIRTIO_NET=y
 
 # --- Sharing ---------------------------------------------------------------
-# ksmbd rather than Samba: in-kernel, and materially faster for large sequential
-# reads, which is the entire access pattern of a media library (ARCHITECTURE.md).
-CONFIG_SMB_SERVER=y
-CONFIG_NFSD=y
-CONFIG_NFSD_V4=y
+# The two in-kernel file *servers* are off, and they were on for over a month with
+# nothing able to start either one. ksmbd needs a userspace (`ksmbd.mountd` from
+# ksmbd-tools) that has never been in the defconfig, nfsd needs an exportfs nothing
+# here carries, and no code in any crate mentions either — the export feature exists
+# only as a variant in plexos_types::config, which is storage, not application. So
+# what these bought was the largest remote attack surface in this file, compiled
+# into every image, manageable by nobody: the exact shape the production audit
+# (§3.5) told this project to stop shipping until something manages it.
+#
+# When the export feature is actually built, these two lines come back *with* their
+# userspace and their ADR, in one commit — ksmbd rather than Samba remains the right
+# call then, for the reason that stood here: in-kernel, and materially faster for
+# large sequential reads, which is the entire access pattern of a media library
+# (ARCHITECTURE.md). Stated as =n rather than deleted, because a default is a thing
+# that changes without telling anybody.
+CONFIG_SMB_SERVER=n
+CONFIG_NFSD=n
+CONFIG_NFSD_V4=n
 
 # And the *client*, which is a different thing that was missing while its server sat here
 # looking like it.
