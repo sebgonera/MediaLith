@@ -76,15 +76,40 @@ BR2_PACKAGE_PLEXOSD=y
 # Kernel
 # ---------------------------------------------------------------------------
 BR2_LINUX_KERNEL=y
-# Take the version Buildroot pins rather than naming our own. Buildroot bumps it
-# deliberately, and we pin Buildroot — so this is still a deliberate pin, with the
-# advantage that BR2_KERNEL_HEADERS_AS_KERNEL can then infer the toolchain headers
-# version. A custom version leaves that inference impossible and the headers unset.
+# An LTS series, named. This resolves the TODO that stood here since the first
+# defconfig: LATEST_VERSION tracked whatever Buildroot pinned — 6.19.14 under
+# 2026.02.3 — which is the newest mainline series, and mainline series stop
+# receiving fixes weeks after the next one ships. An appliance that updates
+# unattended needs a kernel that will still be getting CVE fixes when its owner has
+# forgotten it exists, and 6.18 is the series kernel.org maintains long-term: it is
+# the newest entry in Buildroot's own linux-headers series list below 6.19, which is
+# how LTS status shows up in the tree rather than in an announcement.
 #
-# TODO: revisit whether an LTS series is wanted before the first public image. That
-# decision now also drags the headers question with it, so it is not purely a kernel
-# choice any more.
-BR2_LINUX_KERNEL_LATEST_VERSION=y
+# 6.18.47 is the newest 6.18.y at the time of writing, read from the stable mirror's
+# tags rather than recalled. Bumping the .y is now a deliberate edit here — that is
+# the point: the version in the image is a decision with a date, not an inheritance.
+#
+# The headers question the old comment worried about is answered one line down
+# rather than left to inference: with a custom kernel version,
+# BR2_KERNEL_HEADERS_AS_KERNEL needs the series named explicitly, and the symbol was
+# checked against package/linux-headers/Config.in.host in the 2026.02.3 tree.
+#
+# What moving 6.19→6.18 does NOT change: every symbol linux.fragment sets predates
+# both series. What it may change: the set of options the architecture default
+# config turns into `=m`, which was last audited on 6.19 — so after the first build
+# on this pin, re-run the shipped-module check the fragment describes
+# (`find output/target -name '*.ko'`) before trusting stage 7's list.
+BR2_LINUX_KERNEL_CUSTOM_VERSION=y
+BR2_LINUX_KERNEL_CUSTOM_VERSION_VALUE="6.18.47"
+BR2_PACKAGE_HOST_LINUX_HEADERS_CUSTOM_6_18=y
+# And a dependency the pin would otherwise silently shed, found by diffing the
+# resolved .config against the LATEST_VERSION baseline rather than by reading
+# anything: USE_ARCH_DEFAULT_CONFIG selects this symbol only `if
+# BR2_LINUX_KERNEL_LATEST_VERSION` (linux/Config.in:191 — a convenience for
+# Buildroot's own autobuilders), so naming a version un-selects it without a word.
+# The need is ours and real either way: linux.fragment sets CONFIG_MODULE_SIG_ALL,
+# and the kernel's sign-file and extract-cert are host programs that need OpenSSL.
+BR2_LINUX_KERNEL_NEEDS_HOST_OPENSSL=y
 
 # A fragment rather than a full linux.config. Carrying thousands of lines of
 # architecture defaults obscures the handful of options MediaLith actually requires, and
